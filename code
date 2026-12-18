@@ -1,0 +1,69 @@
+# Script bo qua kiem tra TPM, CPU, RAM, Secure Boot, Storage, UEFI & tu dong chay file ISO Windows 11
+# Yeu cau: Chay PowerShell voi quyen Administrator
+
+Write-Host "=== WINDOWS 11 BYPASS & AUTO SETUP ===" -ForegroundColor Cyan
+
+# 1. Them Registry Bypass (MoSetup & LabConfig)
+Write-Host "[1/3] Dang them cau hinh Registry bo qua kiem tra phan cung..." -ForegroundColor Yellow
+
+$moSetupPath = "HKLM:\SYSTEM\Setup\MoSetup"
+if (-not (Test-Path $moSetupPath)) { New-Item -Path $moSetupPath -Force | Out-Null }
+Set-ItemProperty -Path $moSetupPath -Name "AllowUpgradesWithUnsupportedTPMOrCPU" -Value 1 -Type DWord -Force
+
+$labConfigPath = "HKLM:\SYSTEM\Setup\LabConfig"
+if (-not (Test-Path $labConfigPath)) { New-Item -Path $labConfigPath -Force | Out-Null }
+
+$bypassKeys = @(
+    "BypassTPMCheck",
+    "BypassSecureBootCheck",
+    "BypassRAMCheck",
+    "BypassStorageCheck",
+    "BypassCPUCheck"
+)
+foreach ($key in $bypassKeys) {
+    Set-ItemProperty -Path $labConfigPath -Name $key -Value 1 -Type DWord -Force
+}
+Write-Host " -> Da mo khoa Registry thanh cong!" -ForegroundColor Green
+
+# 2. Yeu cau nguoi dung nhap duong dan hoac chon file ISO Windows 11
+Write-Host "`n[2/3] Chon file ISO Windows 11..." -ForegroundColor Yellow
+$isoPath = Read-Host "Dan duong dan file ISO Windows 11 (hoac bam Enter de mo cua so chon file)"
+
+# Xoa dau ngoac kep neu nguoi dung keo tha file vao PowerShell
+$isoPath = $isoPath.Trim('"').Trim("'")
+
+if ([string]::IsNullOrWhiteSpace($isoPath)) {
+    Add-Type -AssemblyName System.Windows.Forms
+    $dialog = New-Object System.Windows.Forms.OpenFileDialog
+    $dialog.Title = "Chon file ISO Windows 11"
+    $dialog.Filter = "ISO Files (*.iso)|*.iso|All Files (*.*)|*.*"
+    if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+        $isoPath = $dialog.FileName
+    } else {
+        Write-Host "Da huy chon file ISO. Dung script." -ForegroundColor Red
+        exit
+    }
+}
+
+if (-not (Test-Path $isoPath)) {
+    Write-Host "Khong tim thay file ISO tai: $isoPath" -ForegroundColor Red
+    exit
+}
+
+# 3. Mount file ISO va khoi chay setup.exe /product server
+Write-Host "`n[3/3] Dang gan (Mount) file ISO va mo trinh cai dat Windows 11..." -ForegroundColor Yellow
+$mountResult = Mount-DiskImage -ImagePath $isoPath -PassThru
+$driveLetter = ($mountResult | Get-Volume).DriveLetter
+
+if (-not $driveLetter) {
+    Write-Host "Khong the lay ky tu o dia sau khi Mount ISO." -ForegroundColor Red
+    exit
+}
+
+$setupExe = "${driveLetter}:\setup.exe"
+if (Test-Path $setupExe) {
+    Write-Host "Dang chay: $setupExe /product server" -ForegroundColor Green
+    Start-Process -FilePath $setupExe -ArgumentList "/product server"
+} else {
+    Write-Host "Khong tim thay file setup.exe trong o dia ${driveLetter}:" -ForegroundColor Red
+}
