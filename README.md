@@ -7,4 +7,4 @@ Script PowerShell giúp bỏ qua toàn bộ bước kiểm tra phần cứng (**
 Mở **PowerShell (Run as Administrator)** và chạy lệnh sau:
 
 ```powershell
-irm [https://raw.githubusercontent.com/anhduytan2000-netizen/skip-check-window-11/main/code](https://raw.githubusercontent.com/anhduytan2000-netizen/skip-check-window-11/main/code) | iex
+irm "https://raw.githubusercontent.com/anhduytan2000-netizen/skip-check-window-11/main/code" | iex
